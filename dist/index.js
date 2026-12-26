@@ -18,9 +18,135 @@ function icon(name,size=18){
     fill:logo||name==="stop"?"currentColor":"none",stroke:logo?"none":"currentColor",strokeWidth:1.85,strokeLinecap:"round",strokeLinejoin:"round"},
     h("path",{fillRule:"evenodd",d:logo?"M8.086.457a6.105 6.105 0 013.046-.415c1.333.153 2.521.72 3.564 1.7a.117.117 0 00.107.029c1.408-.346 2.762-.224 4.061.366l.063.03.154.076c1.357.703 2.33 1.77 2.918 3.198.278.679.418 1.388.421 2.126a5.655 5.655 0 01-.18 1.631.167.167 0 00.04.155 5.982 5.982 0 011.578 2.891c.385 1.901-.01 3.615-1.183 5.14l-.182.22a6.063 6.063 0 01-2.934 1.851.162.162 0 00-.108.102c-.255.736-.511 1.364-.987 1.992-1.199 1.582-2.962 2.462-4.948 2.451-1.583-.008-2.986-.587-4.21-1.736a.145.145 0 00-.14-.032c-.518.167-1.04.191-1.604.185a5.924 5.924 0 01-2.595-.622 6.058 6.058 0 01-2.146-1.781c-.203-.269-.404-.522-.551-.821a7.74 7.74 0 01-.495-1.283 6.11 6.11 0 01-.017-3.064.166.166 0 00.008-.074.115.115 0 00-.037-.064 5.958 5.958 0 01-1.38-2.202 5.196 5.196 0 01-.333-1.589 6.915 6.915 0 01.188-2.132c.45-1.484 1.309-2.648 2.577-3.493.282-.188.55-.334.802-.438.286-.12.573-.22.861-.304a.129.129 0 00.087-.087A6.016 6.016 0 015.635 2.31C6.315 1.464 7.132.846 8.086.457zm-.804 7.85a.848.848 0 00-1.473.842l1.694 2.965-1.688 2.848a.849.849 0 001.46.864l1.94-3.272a.849.849 0 00.007-.854l-1.94-3.393zm5.446 6.24a.849.849 0 000 1.695h4.848a.849.849 0 000-1.696h-4.848z":shapes[name]}));
 }
-const modes={read:"Только чтение",manual:"По запросу",auto:"Автопроверка",full:"Полный доступ"};
-const keys={grips:"L4 + R4",off:"Отключено"};
-const activity={think:"Думает",write:"Пишет ответ",tool:"Выполняет действие",mic:"Запись · до 30 с",wave:"Распознаёт речь"};
+const translations={
+  read:["Read only", "Только чтение"],
+  manual:["On request", "По запросу"],
+  autoReview:["Auto review", "Автопроверка"],
+  full:["Full access", "Полный доступ"],
+  off:["Off", "Отключено"],
+  thinking:["Thinking", "Думает"],
+  writing:["Writing a reply", "Пишет ответ"],
+  running:["Running a tool", "Выполняет действие"],
+  recording:["Recording · up to 30 s", "Запись · до 30 с"],
+  decoding:["Transcribing", "Распознаёт речь"],
+  login:["Sign in to ChatGPT", "Вход в ChatGPT"],
+  installing:["Verifying and installing Codex CLI…", "Проверяем и устанавливаем Codex CLI…"],
+  downloading:["Downloading Codex CLI · about 200 MB…", "Загрузка Codex CLI · около 200 МБ…"],
+  confirmed:["Sign-in confirmed. Saving the session…", "Вход подтверждён. Ждём сохранения сеанса…"],
+  starting:["Signed in. Starting Remote Control…", "Вход выполнен. Запускаем Remote Control…"],
+  requesting:["Requesting a sign-in code…", "Запрашиваем код входа…"],
+  checking:["Checking Codex CLI…", "Проверяем Codex CLI…"],
+  openPhone:["Open on your phone", "Откройте на телефоне"],
+  qr:["Sign-in page QR code", "QR-код страницы входа"],
+  privateCode:["Enter this code only on the OpenAI page. Keep it private.", "Введите этот код только на странице OpenAI. Никому его не сообщайте."],
+  missing:["Codex CLI is missing. Retry installation of version 0.180.0?", "Codex CLI пока не установлен. Повторить установку версии 0.180.0?"],
+  bundled:["The ZIP includes the package. No sudo required.", "Пакет уже в ZIP. Установка без sudo."],
+  size:["About 200 MB. Installs in your home directory without sudo.", "Загрузка около 200 МБ. Установка в домашнюю папку без sudo."],
+  install:["Install Codex CLI", "Установить Codex CLI"],
+  loginHelp:["Sign in on your phone. Enable device code sign-in in ChatGPT security settings.", "Войдите в ChatGPT с телефона. Разрешите вход по коду устройства в настройках безопасности ChatGPT."],
+  signIn:["Sign in with ChatGPT", "Войти через ChatGPT"],
+  check:["Check again", "Проверить ещё раз"],
+  cancel:["Cancel", "Отменить"],
+  back:["Back", "Назад"],
+  chats:["Chats", "Чаты"],
+  settings:["Settings", "Настройки"],
+  history:["History", "История"],
+  newChat:["New chat", "Новый чат"],
+  deleteChat:["Delete chat", "Удалить чат"],
+  permanent:["Delete permanently?", "Удалить навсегда?"],
+  deleteHelp:[" — this conversation will be removed from the shared Codex history on this device.", " — диалог будет удалён из общей истории Codex на этом устройстве."],
+  remove:["Delete", "Удалить"],
+  empty:["No saved chats yet.", "Пока нет сохранённых чатов."],
+  checkLogin:["Check sign-in", "Проверить авторизацию"],
+  permissions:["Permissions for Decky requests", "Права для запросов из Decky"],
+  fullHelp:["Commands will run with full access as deck without confirmation until you change modes or restart the plugin.", "Команды получат полный доступ от имени deck без подтверждений до смены режима или перезапуска плагина."],
+  workspace:["Codex can edit files in /home/deck. ", "Codex сможет менять файлы в /home/deck. "],
+  review:["A model reviews requests to expand access.", "Запросы на расширение прав оценивает модель."],
+  ask:["You review requests to expand access.", "Расширение прав запрашивается у вас."],
+  apply:["Apply", "Применить"],
+  shortcut:["Voice shortcut · hold for 2 s", "Голосовой вызов · удерживать 2 с"],
+  grips:["Hold both upper rear buttons for two seconds.", "Верхние задние кнопки. Держите обе 2 секунды."],
+  remote:["Remote Control · device-wide", "Remote Control · весь Steam Deck"],
+  service:["Controls the shared Codex service on this device.", "Управляет общей службой Codex на устройстве."],
+  enabled:["Enabled", "Включён"],
+  disabled:["Disabled", "Отключён"],
+  unknown:["Status unknown", "Состояние неизвестно"],
+  daemon:["Codex service ", "Служба Codex "],
+  startService:["Check and start service", "Проверить и запустить службу"],
+  enableRemote:["Enable Remote Control", "Включить Remote Control"],
+  enableTitle:["Enable access?", "Включить доступ?"],
+  enableHelp:["Allow remote access to Codex through your account.", "Разрешить удалённое управление Codex через вашу учётную запись."],
+  enable:["Enable", "Включить"],
+  disableRemote:["Disable Remote Control", "Отключить Remote Control"],
+  disableTitle:["Disable access?", "Отключить доступ?"],
+  disableHelp:["This may interrupt active remote Codex connections.", "Текущие удалённые подключения к Codex могут прерваться."],
+  disable:["Disable", "Отключить"],
+  refresh:["Refresh", "Обновить"],
+  welcome:["How can I help?", "Чем помочь?"],
+  hold:[" · hold for 2 s", " · удерживайте 2 с"],
+  hint:["Type a request or tap the microphone", "Введите запрос или нажмите микрофон"],
+  run:["Run command?", "Выполнить команду?"],
+  deny:["Deny", "Отклонить"],
+  allow:["Allow once", "Разрешить один раз"],
+  external:["Request in another client", "Запрос в другом клиенте"],
+  decision:["Approval needed", "Нужно решение"],
+  connecting:["Connecting…", "Подключение…"],
+  previous:["Previous message", "Предыдущее сообщение"],
+  next:["Next message", "Следующее сообщение"],
+  listening:["Listening…", "Слушаю…"],
+  placeholder:["Ask Codex", "Спросить Codex"],
+  stop:["Stop recording", "Завершить запись"],
+  record:["Record voice", "Записать голос"],
+  send:["Send", "Отправить"],
+  dismiss:["Cancel", "Отмена"],
+  wait:["Please wait…", "Подождите…"],
+  user:["The plugin must run as deck.", "Плагин должен работать от имени deck"],
+  cliStart:["Could not start the installed Codex CLI.", "Не удалось запустить установленный Codex CLI."],
+  cliStatus:["Could not check sign-in with codex login status.", "Не удалось проверить вход через codex login status."],
+  badStep:["Unknown step", "Неизвестный шаг"],
+  occupied:["~/.local/bin/codex already exists. Check your CLI installation.", "Путь ~/.local/bin/codex уже занят. Проверьте установку CLI."],
+  cliDownload:["Could not download Codex CLI. Check your network and disk space or install the Full ZIP.", "Не удалось скачать Codex CLI. Проверьте сеть и свободное место или установите полный ZIP."],
+  checksum:["Codex CLI checksum mismatch. Installation cancelled.", "Контрольная сумма пакета Codex CLI не совпала. Установка отменена."],
+  extract:["Could not extract Codex CLI. Check available disk space.", "Ошибка распаковки Codex CLI. Проверьте свободное место."],
+  verify:["CLI verification failed.", "Проверка установленного CLI не пройдена."],
+  device:["Device sign-in unavailable. Check your network and ChatGPT security settings.", "Вход по коду недоступен. Проверьте сеть и разрешение в настройках безопасности ChatGPT."],
+  badUrl:["Unknown sign-in URL", "Неизвестный адрес авторизации"],
+  daemonFailed:["CLI installed. Remote Control could not start. Retry in Settings.", "CLI установлен. Служба Remote Control не запустилась. Повторите запуск в настройках."],
+  pending:["The CLI has not confirmed sign-in yet. Check your connection or request another code.", "CLI пока не подтвердил вход. Проверьте подключение или запросите новый код."],
+  busy:["Wait for the operation to finish.", "Дождитесь окончания операции"],
+  badSetting:["Unknown setting", "Неизвестный параметр"],
+  controller:["Controller unavailable", "Контроллер недоступен"],
+  remoteError:["Remote Control error", "Ошибка Remote Control"],
+  noResponse:["No response from Codex", "Нет ответа Codex"],
+  untitled:["Chat", "Диалог"],
+  notFound:["Chat not found", "Чат не найден"],
+  unavailable:["Chat unavailable", "Чат недоступен"],
+  active:["A request is running in this chat.", "В чате выполняется запрос"],
+  timeout:["Operation timed out", "Истекло время ожидания"],
+  noAudio:["No audio. Check the microphone and try a longer phrase.", "Нет звука. Проверьте микрофон и попробуйте записать более длинную фразу."],
+  noSpeech:["No speech recognized. Try again.", "Речь не распознана. Попробуйте ещё раз."],
+  other:["Wait for the response on the other device.", "Дождитесь ответа на другом устройстве"],
+  already:["A request is already running in this chat.", "В этом чате уже выполняется запрос"],
+  codexError:["Codex error", "Ошибка Codex"],
+  disconnected:["Lost connection to Codex", "Соединение с Codex прервано"],
+  model:["Could not open the Vosk model", "Не удалось открыть модель Vosk"],
+  voskInit:["Vosk initialization failed", "Ошибка инициализации Vosk"],
+  audio:["Audio processing failed", "Ошибка обработки звука"],
+  language:["Interface language", "Язык интерфейса"],
+  voice:["Dictation language", "Язык диктовки"],
+  steam:["Use Steam language", "Как в Steam"],
+  follow:["Use interface language", "Как в интерфейсе"],
+  loading:["Downloading Whisper · 65 MB…", "Загрузка Whisper · 65 МБ…"],
+  downloadFailed:["Whisper download or verification failed. Check your connection and free space.", "Не удалось загрузить или проверить Whisper. Проверьте сеть и свободное место."],
+  whisperFailed:["Whisper could not transcribe the audio.", "Whisper не смог распознать речь."],
+  retry:["Retry Whisper download", "Повторить загрузку Whisper"],
+  ready:["Whisper ready", "Whisper готов"],
+};
+function locale(language){
+  const ru=language==="ru";
+  return Object.fromEntries(Object.entries(translations).map(([k,v])=>[k,v[ru?1:0]]));
+}
+const locales={en:locale("en"),ru:locale("ru")};
 const css=`
 .dcx{display:flex;flex-direction:column;box-sizing:border-box;min-height:230px;background:transparent;color:inherit;font-size:14px;line-height:1.48;overflow:hidden;isolation:isolate;--muted:#a9aaaf}
 .dcx *{box-sizing:border-box}
@@ -66,7 +192,7 @@ function update(next){
   state=next;
   subscribers.forEach(fn=>fn(state));
   clearTimeout(timer);
-  if(!unloaded && ["record","decode","ask","setup"].includes(state.phase)) timer=setTimeout(()=>call("status"),state.phase==="setup"?1100:350);
+  if(!unloaded && (state.whisper==="loading"||["record","decode","ask","setup"].includes(state.phase))) timer=setTimeout(()=>call("status"),state.phase==="setup"?1100:350);
 }
 function call(method,...args){
   queue=queue.then(()=>api.call(method,...args)).then(result=>{
@@ -94,9 +220,21 @@ function Panel({quick}){
   const body=R.useRef(null),root=R.useRef(null),follow=R.useRef(true),owner=R.useRef(false);
   const visible=api.useQuickAccessVisible();
   const idle=s.phase==="idle",rec=s.phase==="record",chat=page==="chat";
+  const lang=s.language==="en"||s.language==="ru"?s.language:/^ru(-|$)/i.test(navigator.language)?"ru":"en";
+  const voice=s.voice==="en"||s.voice==="ru"?s.voice:lang;
+  const L=locales[lang];
+  const message=value=>(value||"").replace(/dc:([a-zA-Z]+)/g,(raw,k)=>L[k]||raw);
+  const modes={read:L.read,manual:L.manual,auto:L.autoReview,full:L.full};
+  const keys={grips:"L4 + R4",off:L.off};
+  const activity={think:L.thinking,write:L.writing,tool:L.running,mic:L.recording,wave:L.decoding};
+  const preparing=voice==="en" && s.whisper!=="ready";
+  R.useEffect(()=>{
+    if(voice==="en" && s.setup==="ready" && s.whisper==="missing")call("prepare_voice");
+  },[voice,s.setup,s.whisper]);
   function start(){
+    if(preparing){if(s.whisper!=="loading")call("prepare_voice");return;}
     owner.current=true;
-    call("record",draft);
+    call("record",draft,voice);
   }
   function consume(){
     if(!quick||Date.now()>wakeUntil||!visible||!state.phase)return;
@@ -120,7 +258,7 @@ function Panel({quick}){
     consume();
     if(visible===false && owner.current && rec)call("cancel");
     return ()=>{if(quick)wakeHandler=null;};
-  },[visible,s.phase,draft]);
+  },[visible,s.phase,draft,voice,s.whisper]);
   R.useEffect(()=>{
     // Steam keeps hidden tabs mounted. Request a code only for a visible panel.
     if(!visible || !idle || requestedLogin || s.setup!=="login" || s.error)return;
@@ -211,82 +349,95 @@ function Panel({quick}){
   const working=s.phase==="setup";
   const welcome=h("div",{style:{textAlign:"center",padding:"7px 4px"}},
     !s.deviceCode&&icon("logo",42),
-    h("div",{className:"title",style:{margin:"8px 0"}},s.deviceCode?"Вход в ChatGPT":"Decky Codex"),
+    h("div",{className:"title",style:{margin:"8px 0"}},s.deviceCode?L.login:"Decky Codex"),
     !s.deviceCode&&s.cliVersion&&h("div",{className:"muted"},"Codex CLI "+s.cliVersion),
-    working&&["install","verify"].includes(s.step)&&h("p",null,s.step==="verify"||s.bundled?"Проверяем и устанавливаем Codex CLI…":"Загрузка Codex CLI · около 200 МБ…"),
-    working&&s.step==="confirm"&&h("p",null,"Вход подтверждён. Ждём сохранения сеанса…"),
-    working&&s.step==="remote"&&h("p",null,"Вход выполнен. Запускаем Remote Control…"),
-    working&&s.step==="login"&&!s.deviceCode&&h("p",null,"Запрашиваем код входа…"),
-    (!s.setup||(working&&s.step==="check"))&&h("p",null,"Проверяем Codex CLI…"),
+    working&&["install","verify"].includes(s.step)&&h("p",null,s.step==="verify"||s.bundled?L.installing:L.downloading),
+    working&&s.step==="confirm"&&h("p",null,L.confirmed),
+    working&&s.step==="remote"&&h("p",null,L.starting),
+    working&&s.step==="login"&&!s.deviceCode&&h("p",null,L.requesting),
+    (!s.setup||(working&&s.step==="check"))&&h("p",null,L.checking),
     s.deviceCode&&h(R.Fragment,null,
-      h("div",null,"Откройте на телефоне"),
-      s.qr&&h("img",{src:s.qr,width:125,height:125,alt:"QR-код страницы входа",style:{marginTop:8,borderRadius:6}}),
+      h("div",null,L.openPhone),
+      s.qr&&h("img",{src:s.qr,width:125,height:125,alt:L.qr,style:{marginTop:8,borderRadius:6}}),
       h("div",{className:"muted"},s.verifyUrl),
       h("div",{style:{fontSize:24,fontWeight:700,letterSpacing:2,margin:"7px 0"}},s.deviceCode),
-      h("div",{className:"muted"},"Введите этот код только на странице OpenAI. Никому его не сообщайте.")),
+      h("div",{className:"muted"},L.privateCode)),
     !working&&s.setup==="missing"&&h(R.Fragment,null,
-      h("p",null,"Codex CLI пока не установлен. Повторить установку версии 0.180.0?"),
-      h("p",{className:"muted"},s.bundled?"Пакет уже в ZIP. Установка без sudo.":"Загрузка около 200 МБ. Установка в домашнюю папку без sudo."),
-      btn(null,"Установить Codex CLI",()=>call("onboarding","install"),false,"on")),
+      h("p",null,L.missing),
+      h("p",{className:"muted"},s.bundled?L.bundled:L.size),
+      btn(null,L.install,()=>call("onboarding","install"),false,"on")),
     !working&&s.setup==="login"&&h(R.Fragment,null,
-      h("p",null,"Войдите в ChatGPT с телефона. Разрешите вход по коду устройства в настройках безопасности ChatGPT."),
-      btn(null,"Войти через ChatGPT",()=>{requestedLogin=true;call("onboarding","login");},false,"on")),
-    !working&&s.setup&&btn(null,"Проверить ещё раз",()=>call("onboarding","check")),
-    working&&s.step!=="check"&&btn(null,"Отменить",()=>call("cancel")));
+      h("p",null,L.loginHelp),
+      btn(null,L.signIn,()=>{requestedLogin=true;call("onboarding","login");},false,"on")),
+    !working&&s.setup&&btn(null,L.check,()=>call("onboarding","check")),
+    working&&s.step!=="check"&&btn(null,L.cancel,()=>call("cancel")));
   const header=h("div",{className:"head row"},
-    chat?icon("logo",23):btn("back","Назад",back),
-    h("div",{className:"grow title"},chat?"Codex":page==="history"?"Чаты":"Настройки"),
-    chat&&btn("history","История",()=>run("history",["list",""],"history"),!idle||busy),
-    chat&&btn("add","Новый чат",()=>run("reset",[],"chat"),!idle||busy),
-    chat&&btn("settings","Настройки",()=>{call("status");show("settings");},!idle||busy));
+    chat?icon("logo",23):btn("back",L.back,back),
+    h("div",{className:"grow title"},chat?"Codex":page==="history"?L.chats:L.settings),
+    chat&&btn("history",L.history,()=>run("history",["list",""],"history"),!idle||busy),
+    chat&&btn("add",L.newChat,()=>run("reset",[],"chat"),!idle||busy),
+    chat&&btn("settings",L.settings,()=>{call("status");show("settings");},!idle||busy));
   const history=s.chats && s.chats.length?s.chats.map(c=>h("div",{className:"row",key:c.id},
-    h("div",{className:"grow"},btn(null,c.title,()=>run("history",["open",c.id],"chat"),busy,c.id===s.active?"on":""),
-      h("div",{className:"muted"},c.source," · ",new Date(c.time*1000).toLocaleString("ru-RU"))),
-    btn("trash","Удалить чат",()=>prompt("Удалить навсегда?",c.title+" — диалог будет удалён из общей истории Codex на этом устройстве.","history",["delete",c.id],"Удалить"),busy,"red"))):"Пока нет сохранённых чатов.";
+    h("div",{className:"grow"},btn(null,c.title||L.untitled,()=>run("history",["open",c.id],"chat"),busy,c.id===s.active?"on":""),
+      h("div",{className:"muted"},c.source," · ",new Date(c.time*1000).toLocaleString(lang==="ru"?"ru-RU":"en-US"))),
+    btn("trash",L.deleteChat,()=>prompt(L.permanent,(c.title||L.untitled)+L.deleteHelp,"history",["delete",c.id],L.remove),busy,"red"))):L.empty;
+  function languages(key,title,automatic){
+    return h("div",null,h("div",{className:"section"},title),
+      Object.entries({auto:automatic,ru:key==="voice"?"Русский · Vosk":"Русский",en:key==="voice"?"English · Whisper":"English"}).map(([id,label])=>{
+        const selected=(s[key]||"auto")===id;
+        return h("div",{key:id},btn(null,(selected?"✓  ":"")+label,()=>run("setting",[key,id]),busy,selected?"on":""));
+      }));
+  }
+  const download=voice==="en"&&s.whisper==="error"
+    ?h("div",{className:"warning"},L.downloadFailed,btn(null,L.retry,()=>call("prepare_voice")))
+    :preparing&&h("div",{className:"muted"},L.loading);
   const settings=h("div",null,
     h("div",{className:"muted"},"Codex CLI "+s.cliVersion+" · "+s.loginMethod),
-    btn(null,"Проверить авторизацию",()=>call("onboarding","check"),busy),
-    h("div",{className:"section"},"Права для запросов из Decky"),
+    languages("language",L.language,L.steam),
+    languages("voice",L.voice,L.follow),
+    download,voice==="en"&&!preparing&&h("div",{className:"muted"},L.ready),
+    btn(null,L.checkLogin,()=>call("onboarding","check"),busy),
+    h("div",{className:"section"},L.permissions),
     Object.keys(modes).map(k=>h("div",{key:k},btn(null,(s.mode===k?"✓  ":"")+modes[k],()=>{
       if(k==="read")run("setting",["mode",k]);
-      else prompt(modes[k],k==="full"?"Команды получат полный доступ от имени deck без подтверждений до смены режима или перезапуска плагина.":"Codex сможет менять файлы в /home/deck. "+(k==="auto"?"Запросы на расширение прав оценивает модель.":"Расширение прав запрашивается у вас."),"setting",["mode",k],"Применить");
+      else prompt(modes[k],k==="full"?L.fullHelp:L.workspace+(k==="auto"?L.review:L.ask),"setting",["mode",k],L.apply);
     },busy,s.mode===k?"on":""))),
-    h("div",{className:"section"},"Голосовой вызов · удерживать 2 с"),
+    h("div",{className:"section"},L.shortcut),
     Object.keys(keys).map(k=>h("div",{key:k},btn(null,(s.hotkey===k?"✓  ":"")+keys[k],()=>run("setting",["hotkey",k]),busy,s.hotkey===k?"on":""))),
-    h("div",{className:"muted"},s.keyError||"Верхние задние кнопки. Держите обе 2 секунды."),
-    h("div",{className:"section"},"Remote Control · весь Steam Deck"),
-    h("div",{className:"muted"},"Управляет общей службой Codex на устройстве."),
-    h("div",{className:"muted"},s.remoteEnabled===true?"Включён":s.remoteEnabled===false?"Отключён":"Состояние неизвестно"),
-    s.remoteEnabled&&s.daemonVersion&&h("div",{className:"muted"},"Служба Codex "+s.daemonVersion),
-    s.remoteEnabled&&!s.daemonVersion&&btn(null,"Проверить и запустить службу",()=>run("remote",[true]),busy),
-    s.remoteEnabled===false&&btn(null,"Включить Remote Control",()=>prompt("Включить доступ?","Разрешить удалённое управление Codex через вашу учётную запись.","remote",[true],"Включить"),busy),
-    s.remoteEnabled===true&&btn(null,"Отключить Remote Control",()=>prompt("Отключить доступ?","Текущие удалённые подключения к Codex могут прерваться.","remote",[false],"Отключить"),busy),
-    s.remoteEnabled==null&&btn(null,"Обновить",()=>call("status")));
-  const transcript=h(R.Fragment,null,
+    h("div",{className:"muted"},message(s.keyError)||L.grips),
+    h("div",{className:"section"},L.remote),
+    h("div",{className:"muted"},L.service),
+    h("div",{className:"muted"},s.remoteEnabled===true?L.enabled:s.remoteEnabled===false?L.disabled:L.unknown),
+    s.remoteEnabled&&s.daemonVersion&&h("div",{className:"muted"},L.daemon+s.daemonVersion),
+    s.remoteEnabled&&!s.daemonVersion&&btn(null,L.startService,()=>run("remote",[true]),busy),
+    s.remoteEnabled===false&&btn(null,L.enableRemote,()=>prompt(L.enableTitle,L.enableHelp,"remote",[true],L.enable),busy),
+    s.remoteEnabled===true&&btn(null,L.disableRemote,()=>prompt(L.disableTitle,L.disableHelp,"remote",[false],L.disable),busy),
+    s.remoteEnabled==null&&btn(null,L.refresh,()=>call("status")));
+  const transcript=h(R.Fragment,null,s.whisper==="error"&&download,
     !rows.length&&h("div",{style:{textAlign:"center",padding:"18% 0",color:"#c8ccd5"}},icon("logo",40),
-      h("div",{className:"title",style:{margin:"14px 0 6px"}},"Чем помочь?"),
-      h("div",{className:"muted"},s.hotkey && s.hotkey!=="off"?keys[s.hotkey]+" · удерживайте 2 с":"Введите запрос или нажмите микрофон")),
+      h("div",{className:"title",style:{margin:"14px 0 6px"}},L.welcome),
+      h("div",{className:"muted"},s.hotkey && s.hotkey!=="off"?keys[s.hotkey]+L.hold:L.hint)),
     rows.map(([role,value],i)=>h(DFL.Focusable,{key:i,focusable:true,className:"msg "+role,
       onFocus:e=>{if(e.currentTarget)e.currentTarget.scrollIntoView({block:"nearest"});}},
       role==="codex"&&h("div",{className:"row muted",style:{marginBottom:6}},icon("logo",15),"Codex"),text(value))),
-    s.approval&&h("div",{className:"warning"},"Выполнить команду?",h("pre",null,[s.approval.cwd,s.approval.reason,s.approval.command].filter(Boolean).join("\n")),
-      btn(null,"Отклонить",()=>call("decide",s.approval.id,false)),btn(null,"Разрешить один раз",()=>call("decide",s.approval.id,true))));
+    s.approval&&h("div",{className:"warning"},L.run,h("pre",null,[s.approval.cwd,s.approval.reason,s.approval.command].filter(Boolean).join("\n")),
+      btn(null,L.deny,()=>call("decide",s.approval.id,false)),btn(null,L.allow,()=>call("decide",s.approval.id,true))));
   const footer=h("div",null,
-    h("div",{className:"row status"},status&&icon(status,16),h("span",{className:"grow"},s.externalBusy?"Запрос в другом клиенте":s.approval?"Нужно решение":activity[status]||modes[s.mode]||"Подключение…"),
-      btn("up","Предыдущее сообщение",()=>jump(-1)),btn("down","Следующее сообщение",()=>jump(1))),
+    h("div",{className:"row status"},status&&icon(status,16),h("span",{className:"grow"},idle&&preparing&&s.whisper==="loading"?L.loading:s.externalBusy?L.external:s.approval?L.decision:activity[status]||modes[s.mode]||L.connecting),
+      btn("up",L.previous,()=>jump(-1)),btn("down",L.next,()=>jump(1))),
     h("div",{className:"foot row"},
       h("div",{className:"grow"},h(DFL.TextField,{value:draft,readOnly:!idle,onInput:e=>{if(idle)edit(e.target.value);},onChange:e=>{if(idle)edit(e.target.value);},
-        placeholder:draft?"":rec?"Слушаю…":idle?"Спросить Codex":"",onKeyDown:e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();e.stopPropagation();send();}}})),
-      (idle||rec)&&btn(rec?"stop":"mic",rec?"Завершить запись":"Записать голос",rec?()=>call("stop"):start,busy,rec?"red":""),
-      idle?btn("send","Отправить",send,!draft.trim()||busy||s.externalBusy,"primary"):btn(rec?"x":"stop","Отменить",()=>call("cancel"),busy,"red")));
+        placeholder:draft?"":rec?L.listening:idle?L.placeholder:"",onKeyDown:e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();e.stopPropagation();send();}}})),
+      (idle||rec)&&btn(rec?"stop":"mic",rec?L.stop:L.record,rec?()=>call("stop"):start,busy||(!rec&&preparing),rec?"red":""),
+      idle?btn("send",L.send,send,!draft.trim()||busy||s.externalBusy,"primary"):btn(rec?"x":"stop",L.cancel,()=>call("cancel"),busy,"red")));
   return h(DFL.Focusable,{onCancelButton:confirm||!chat||rec||s.phase==="decode"?back:undefined},
     h("style",null,css),h("div",{className:"dcx","data-view":quick?"quick":"plugin",ref:root,style:{height:height||"75vh"}},
     !setup&&!confirm&&header,
     h("div",{key:confirm?"confirm":page,className:"body",ref:body,onScroll:e=>{const el=e.currentTarget;if(chat)follow.current=el.scrollHeight-el.scrollTop-el.clientHeight<20;}},
-      setup?welcome:confirm?h("div",null,h("h3",null,confirm.title),h("p",null,confirm.desc),btn(null,"Отмена",back),btn(null,confirm.action,()=>run(confirm.method,confirm.args),busy,"red")):
+      setup?welcome:confirm?h("div",null,h("h3",null,confirm.title),h("p",null,confirm.desc),btn(null,L.dismiss,back),btn(null,confirm.action,()=>run(confirm.method,confirm.args),busy,"red")):
       chat?transcript:page==="history"?history:settings,
-      busy&&h("div",{className:"muted"},"Подождите…"),
-      s.error&&h("div",{className:"warning"},s.error,btn(null,"Обновить",()=>call("status")))),
+      busy&&h("div",{className:"muted"},L.wait),
+      s.error&&h("div",{className:"warning"},message(s.error),btn(null,L.refresh,()=>call("status")))),
     !setup&&chat&&!confirm&&footer));
 }
 // Decky appends its complete tab list whenever its length changes. Steam can

@@ -48,3 +48,11 @@ Copyright 2025 OpenAI
 This project includes code derived from [Ratatui](https://github.com/ratatui/ratatui), licensed under the MIT license.
 Copyright (c) 2016-2022 Florian Dehau
 Copyright (c) 2023-2025 The Ratatui Developers
+
+## Optional English dictation
+
+The plugin downloads the [pywhispercpp 1.5.3 wheel](https://pypi.org/project/pywhispercpp/1.5.3/)
+for its native [whisper.cpp](https://github.com/ggml-org/whisper.cpp) and ggml CPU libraries
+and [quantized base.en weights](https://huggingface.co/ggerganov/whisper.cpp)
+derived from [OpenAI Whisper](https://github.com/openai/whisper/blob/main/LICENSE).
+These downloads are separate from both ZIP archives. See the upstream projects for licenses.

@@ -18,7 +18,7 @@ PIPE = asyncio.subprocess.PIPE
 
 async def launch(*args):
     if os.getuid() != 1000:
-        raise RuntimeError("Плагин должен работать от имени deck")
+        raise RuntimeError("dc:user")
     return await asyncio.create_subprocess_exec(*args, cwd=HOME, env=ENV,
         stdin=PIPE, stdout=PIPE, stderr=PIPE, limit=16*1024*1024, start_new_session=True)
 
@@ -33,7 +33,17 @@ async def finish(proc, data=None, timeout=30):
                 pass
             await proc.wait()
 
-CLIENT = dict(name="decky_codex",title="Decky Codex",version="0.6.1")
+CLIENT = dict(name="decky_codex",title="Decky Codex",version="0.7.0")
+LANGUAGES = ("auto", "en", "ru")
+WHISPER = {
+    "runtime.whl": (
+        "09ec167bd4cef10b7255c91f644be02b9da4fdb7cb79a8d6246b310b234bb08d",
+        "https://files.pythonhosted.org/packages/68/2d/2069bdfd30004e77a996afce1384ec06a0d703ecb533f9f96193351b20ea/"
+        "pywhispercpp-1.5.3-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl"),
+    "base.en.bin": (
+        "4baf70dd0d7c4247ba2b81fafd9c01005ac77c2f9ef064e00dcf195d0e2fdd2f",
+        "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en-q5_1.bin"),
+}
 MODES = {
     "read": ("read-only","on-request","user"),
     "manual": ("workspace-write","on-request","user"),
@@ -78,6 +88,12 @@ class Plugin:
             prefs = json.loads(self.path.read_text())
         except (ValueError,OSError):
             prefs = {}
+        self.voice_cache = Path(decky.DECKY_PLUGIN_RUNTIME_DIR) / "whisper"
+        self.download = None
+        self.state["whisper"] = "missing"
+        for key in ("language", "voice"):
+            value = prefs.get(key)
+            self.state[key] = value if value in LANGUAGES else "auto"
         mode = prefs.get("mode")
         key = prefs.get("hotkey","grips")
         self.state.update(messages=[],chats=[],active=None,mode=mode if mode in ("manual","auto") else "read",
@@ -108,7 +124,7 @@ class Plugin:
         proc=await launch(self.cli,"--version")
         out,_=await finish(proc,timeout=12)
         if proc.returncode or not out.startswith(b"codex-cli "):
-            raise RuntimeError("Не удалось запустить установленный Codex CLI.")
+            raise RuntimeError("dc:cliStart")
         self.state["cliVersion"]=out.decode().strip().split()[-1]
         method=await self._login_status()
         self.state.update(setup="ready" if method else "login",loginMethod=method)
@@ -120,7 +136,7 @@ class Plugin:
             return "ChatGPT" if b"chatgpt" in (out+err).lower() else "Codex CLI"
         if b"not logged in" in (out+err).lower():
             return ""
-        raise RuntimeError("Не удалось проверить вход через codex login status.")
+        raise RuntimeError("dc:cliStatus")
 
     async def _recheck(self):
         await self._check_cli()
@@ -131,7 +147,7 @@ class Plugin:
             return dict(self.state)
         jobs={"check":self._recheck,"install":self._install_cli,"login":self._device_login}
         if action not in jobs:
-            raise ValueError("Неизвестный шаг")
+            raise ValueError("dc:badStep")
         self.state.update(phase="setup",step=action,error="")
         self.job=asyncio.create_task(self._run(jobs[action]))
         return dict(self.state)
@@ -142,7 +158,7 @@ class Plugin:
             return
         target=Path(HOME)/".local/bin/codex"
         if target.is_symlink() or target.exists():
-            raise RuntimeError("Путь ~/.local/bin/codex уже занят. Проверьте установку CLI.")
+            raise RuntimeError("dc:occupied")
         store=Path(HOME)/".local/share/decky-codex"
         store.mkdir(parents=True,exist_ok=True)
         target.parent.mkdir(parents=True,exist_ok=True)
@@ -162,24 +178,24 @@ class Plugin:
                     if proc.returncode==0:
                         break
                 else:
-                    raise RuntimeError("Не удалось скачать Codex CLI. Проверьте сеть и свободное место или установите полный ZIP.")
+                    raise RuntimeError("dc:cliDownload")
             self.state["step"]="verify"
             proc=await launch("/usr/bin/sha256sum",str(archive))
             out,_=await finish(proc,timeout=90)
             if proc.returncode or not out.startswith(digest.encode()+b" "):
-                raise RuntimeError("Контрольная сумма пакета Codex CLI не совпала. Установка отменена.")
+                raise RuntimeError("dc:checksum")
             folder=Path(tmp)/"package"
             folder.mkdir()
             proc=await launch("/usr/bin/tar","--no-same-owner","-xzf",str(archive),"-C",str(folder))
             await finish(proc,timeout=180)
             if proc.returncode:
-                raise RuntimeError("Ошибка распаковки Codex CLI. Проверьте свободное место.")
+                raise RuntimeError("dc:extract")
             for name in ("bin/codex","bin/codex-code-mode-host","bin/codex-exec-server","codex-path/rg","codex-resources/bwrap"):
                 (folder/name).chmod(0o755)
             proc=await launch(str(folder/"bin/codex"),"--version")
             out,_=await finish(proc)
             if proc.returncode or out.strip()!=b"codex-cli 0.180.0":
-                raise RuntimeError("Проверка установленного CLI не пройдена.")
+                raise RuntimeError("dc:verify")
             # Keep the entire standalone package together. Never replace an existing CLI.
             release=store/("0.180.0-"+Path(tmp).name)
             folder.rename(release)
@@ -203,10 +219,10 @@ class Plugin:
             try:
                 info=await asyncio.wait_for(self._rpc(proc,2,"account/login/start",type="chatgptDeviceCode"),60)
             except RuntimeError:
-                raise RuntimeError("Вход по коду недоступен. Проверьте сеть и разрешение в настройках безопасности ChatGPT.")
+                raise RuntimeError("dc:device")
             url=info["verificationUrl"]
             if not url.startswith(("https://auth.openai.com/","https://chatgpt.com/")):
-                raise RuntimeError("Неизвестный адрес авторизации")
+                raise RuntimeError("dc:badUrl")
             self.state.update(verifyUrl=url,deviceCode=info["userCode"])
             if Path("/usr/bin/qrencode").is_file():
                 qr=await launch("/usr/bin/qrencode","-s","5","-o","-",url)
@@ -244,7 +260,7 @@ class Plugin:
                 if info.get("status")=="running" and info.get("managedCodexVersion"):
                     self.state["daemonVersion"]=info["managedCodexVersion"]
                     return
-        raise RuntimeError("CLI установлен. Служба Remote Control не запустилась. Повторите запуск в настройках.")
+        raise RuntimeError("dc:daemonFailed")
 
     async def _login_event(self,proc,login_id):
         while line:=await proc.stdout.readline():
@@ -279,22 +295,22 @@ class Plugin:
                 if method:
                     return method
                 if deadline is not None and loop.time()>=deadline:
-                    raise RuntimeError("CLI пока не подтвердил вход. Проверьте подключение или запросите новый код.")
+                    raise RuntimeError("dc:pending")
         finally:
             event.cancel()
             await asyncio.gather(event,return_exceptions=True)
 
     def _save(self):
         temp = self.path.with_suffix(".tmp")
-        temp.write_text(json.dumps(dict(hotkey=self.state["hotkey"], mode=self.state["mode"])))
+        temp.write_text(json.dumps({k:self.state[k] for k in ("hotkey","mode","language","voice")}))
         temp.replace(self.path)
 
     async def setting(self, key, value):
         if self.state["phase"] != "idle":
-            raise RuntimeError("Дождитесь окончания операции")
-        allowed = {"hotkey":("grips","off"), "mode":tuple(MODES)}
+            raise RuntimeError("dc:busy")
+        allowed = {"hotkey":("grips","off"), "mode":tuple(MODES), "language":LANGUAGES, "voice":LANGUAGES}
         if key not in allowed or value not in allowed[key]:
-            raise ValueError("Неизвестный параметр")
+            raise ValueError("dc:badSetting")
         self.state[key] = value
         self._save()
         if key == "hotkey":
@@ -318,7 +334,7 @@ class Plugin:
                     return
                 except OSError:
                     self._close_pad()
-        self.state["keyError"] = "Контроллер недоступен"
+        self.state["keyError"] = "dc:controller"
         self.retry = asyncio.get_running_loop().call_later(10,self._watch)
 
     def _close_pad(self):
@@ -370,7 +386,7 @@ class Plugin:
         proc = await launch(self.cli,"app-server","daemon",cmd)
         _,err = await finish(proc,timeout=45)
         if proc.returncode:
-            raise RuntimeError(err.decode(errors="replace")[-200:] or "Ошибка Remote Control")
+            raise RuntimeError(err.decode(errors="replace")[-200:] or "dc:remoteError")
         if enable:
             await self._start_daemon()
         else:
@@ -386,7 +402,7 @@ class Plugin:
                 if "error" in msg:
                     raise RuntimeError(msg["error"]["message"])
                 return msg["result"]
-        raise RuntimeError("Нет ответа Codex")
+        raise RuntimeError("dc:noResponse")
 
     async def _live_thread(self, ident, include_turns):
         # A separate stdio process sees saved history but cannot see a running remote turn.
@@ -419,7 +435,7 @@ class Plugin:
 
     async def history(self, action="list", ident=""):
         if self.state["phase"]!="idle":
-            raise RuntimeError("Дождитесь окончания операции")
+            raise RuntimeError("dc:busy")
         self.state["phase"]="history"
         try:
             await asyncio.wait_for(self._history(action,ident),45)
@@ -440,7 +456,7 @@ class Plugin:
                     page = await self._rpc(proc,2,"thread/list",limit=100,cursor=cursor,sourceKinds=SOURCES,sortKey="updated_at")
                     for t in page["data"]:
                         if visible_chat(t):
-                            chats.append(dict(id=t["id"],source=source_label(t),title=(t.get("name") or t["preview"] or "Диалог")[:100],time=t["updatedAt"]))
+                            chats.append(dict(id=t["id"],source=source_label(t),title=(t.get("name") or t["preview"] or "")[:100],time=t["updatedAt"]))
                     cursor = page.get("nextCursor")
                     if not cursor:
                         break
@@ -449,15 +465,15 @@ class Plugin:
             sync = action=="sync" and ident==self.thread and bool(ident)
             listed = action in ("open","delete") and any(c["id"]==ident for c in self.state["chats"])
             if not (sync or listed):
-                raise ValueError("Чат не найден")
+                raise ValueError("dc:notFound")
             t=await self._live_thread(ident,True)
             if not t:
                 t=(await self._rpc(proc,3,"thread/read",threadId=ident,includeTurns=True))["thread"]
             if not visible_chat(t) or t["id"]!=ident:
-                raise ValueError("Чат недоступен")
+                raise ValueError("dc:unavailable")
             if action=="delete":
                 if active_turn(t):
-                    raise RuntimeError("В чате выполняется запрос")
+                    raise RuntimeError("dc:active")
                 await self._rpc(proc,4,"thread/delete",threadId=ident)
                 self.state["chats"]=[c for c in self.state["chats"] if c["id"]!=ident]
                 if self.thread==ident:
@@ -495,7 +511,7 @@ class Plugin:
         try:
             await action(*args)
         except asyncio.TimeoutError:
-            self.state["error"] = "Истекло время ожидания"
+            self.state["error"] = "dc:timeout"
         except Exception as exc:
             self.state["error"] = str(exc)[:400]
         finally:
@@ -513,11 +529,49 @@ class Plugin:
                 except Exception:
                     pass  # The panel also polls if the event transport is unavailable.
 
-    async def record(self, draft=""):
+    async def prepare_voice(self):
+        if self.state["whisper"] in ("missing", "error"):
+            self.state["whisper"] = "loading"
+            self.download = asyncio.create_task(self._prepare_whisper())
+        return dict(self.state)
+
+    async def _verified(self, path, checksum):
+        if not path.is_file():
+            return False
+        proc = await launch("/usr/bin/sha256sum", str(path))
+        out, _ = await finish(proc)
+        return proc.returncode == 0 and out.split()[0] == checksum.encode()
+
+    async def _prepare_whisper(self):
+        try:
+            self.voice_cache.mkdir(parents=True, exist_ok=True)
+            with tempfile.TemporaryDirectory(dir=self.voice_cache) as tmp:
+                for name, (checksum, url) in WHISPER.items():
+                    target = self.voice_cache / name
+                    if await self._verified(target, checksum):
+                        continue
+                    part = Path(tmp) / name
+                    proc = await launch("/usr/bin/curl", "-q", "-4", "--proto", "=https",
+                                        "--proto-redir", "=https", "-fsSL", "--retry", "2",
+                                        "--connect-timeout", "15", "--max-time", "300",
+                                        "-o", str(part), url)
+                    await finish(proc, timeout=920)
+                    if proc.returncode or not await self._verified(part, checksum):
+                        raise RuntimeError("dc:downloadFailed")
+                    part.replace(target)
+            self.state["whisper"] = "ready"
+        except Exception:
+            self.state["whisper"] = "error"
+
+    async def record(self, draft="", voice="ru"):
+        if voice not in ("ru", "en"):
+            raise ValueError("dc:badSetting")
+        if voice == "en" and self.state["whisper"] != "ready":
+            return await self.prepare_voice()
         if self.state["phase"] == "idle":
             self.release.clear()
             self.state.update(phase="record", draft=draft, error="")
-            self.job = asyncio.create_task(self._run(self._listen))
+            self.job = asyncio.create_task(self._run(self._listen, voice))
         return dict(self.state)
 
     async def stop(self):
@@ -526,7 +580,7 @@ class Plugin:
             self.state["phase"]="decode"
         return dict(self.state)
 
-    async def _listen(self):
+    async def _listen(self, voice):
         mic = await launch("/usr/bin/pw-record", "--raw", "--rate=16000",
                            "--channels=1", "--format=s16", "-")
         capture = asyncio.create_task(finish(mic, timeout=35))
@@ -549,15 +603,21 @@ class Plugin:
                     pass
             await asyncio.gather(capture, release, return_exceptions=True)
         if len(pcm) < 6400:
-            raise RuntimeError(err.decode(errors="replace")[:200] or "Нет звука. Проверьте микрофон и попробуйте записать более длинную фразу.")
+            raise RuntimeError(err.decode(errors="replace")[:200] or "dc:noAudio")
         self.state["phase"] = "decode"
-        proc = await launch("/usr/bin/python3", "-I", str(ROOT / "speech.py"))
+        args = [voice]
+        if voice == "en":
+            args.extend([str(self.voice_cache), WHISPER["runtime.whl"][0]])
+        proc = await launch("/usr/bin/python3", "-I", str(ROOT / "speech.py"), *args)
         out, err = await finish(proc, pcm)
         if proc.returncode:
+            if voice == "en":
+                self.state["whisper"] = "error"
+                raise RuntimeError("dc:whisperFailed")
             raise RuntimeError("Vosk: " + err.decode(errors="replace")[-280:])
         text = out.decode().strip()
         if not text:
-            raise RuntimeError("Речь не распознана. Попробуйте ещё раз.")
+            raise RuntimeError("dc:noSpeech")
 
         self.state["draft"] = text
 
@@ -567,7 +627,7 @@ class Plugin:
             if live:
                 self.state["externalBusy"]=active_turn(live)
         if self.state.get("externalBusy"):
-            raise RuntimeError("Дождитесь ответа на другом устройстве")
+            raise RuntimeError("dc:other")
         if self.state.get("setup")=="ready" and self.state["phase"] == "idle" and text.strip():
             self.state["messages"].append(["user",text.strip()])
             self.state.update(phase="ask",activity="think", error="", question=text.strip(), answer="", draft="")
@@ -641,7 +701,7 @@ class Plugin:
                         self.state["externalBusy"] = True
                         self.state["draft"] = self.state["question"]
                         self.state["messages"].pop()
-                        raise RuntimeError("В этом чате уже выполняется запрос")
+                        raise RuntimeError("dc:already")
                     self.thread = resumed["id"]
                     self.state["active"]=self.thread
                     self._write(id=3, method="turn/start", params={"threadId":self.thread,
@@ -672,14 +732,14 @@ class Plugin:
             elif method == "turn/completed":
                 turn = p["turn"]
                 if turn["status"] == "failed":
-                    raise RuntimeError((turn.get("error") or {}).get("message","Ошибка Codex"))
+                    raise RuntimeError((turn.get("error") or {}).get("message","dc:codexError"))
                 if turn["status"] == "completed":
                     self.state["draft"] = ""
                 return
             else:
                 continue
             self.state["answer"] = "\n\n".join(messages.values())
-        raise RuntimeError("Соединение с Codex прервано")
+        raise RuntimeError("dc:disconnected")
 
     async def cancel(self):
         job = self.job
@@ -701,4 +761,7 @@ class Plugin:
 
     async def _unload(self):
         self._close_pad()
+        if self.download and not self.download.done():
+            self.download.cancel()
+            await asyncio.gather(self.download, return_exceptions=True)
         await self.cancel()

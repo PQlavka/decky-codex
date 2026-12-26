@@ -3,6 +3,8 @@ import asyncio
 import json
 import os
 import sys
+import tempfile
+from pathlib import Path
 import types
 import unittest
 from unittest.mock import AsyncMock, patch
@@ -61,3 +63,64 @@ class PluginTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(main.active_turn({"status": {"type": "active"}}))
         self.assertTrue(main.active_turn({"turns": [{"status": "inProgress"}]}))
         self.assertFalse(main.active_turn({"turns": [{"status": "completed"}]}))
+
+    async def test_language_preferences(self):
+        p = self.plugin
+        p.state.update(phase="idle", mode="read", hotkey="off", language="auto", voice="auto")
+        with tempfile.TemporaryDirectory() as tmp:
+            p.path = Path(tmp) / "preferences.json"
+            await p.setting("language", "ru")
+            await p.setting("voice", "en")
+            with self.assertRaises(ValueError):
+                await p.setting("voice", "other")
+            self.assertEqual(json.loads(p.path.read_text()),
+                             dict(mode="read", hotkey="off", language="ru", voice="en"))
+
+    async def test_whisper_cached_no_download_or_recording(self):
+        p = self.plugin
+        p.state.update(phase="idle", whisper="missing", draft="original")
+        p._verified = AsyncMock(return_value=True)
+        with tempfile.TemporaryDirectory() as tmp, patch("main.launch") as launch:
+            p.voice_cache = Path(tmp)
+            await p.record("", "en")
+            job = p.download
+            await p.prepare_voice()
+            self.assertIs(p.download, job)
+            await job
+            launch.assert_not_called()
+            self.assertEqual(p.state["whisper"], "ready")
+            self.assertEqual(p.state["phase"], "idle")
+            self.assertEqual(p.state["draft"], "original")
+            self.assertEqual(p._verified.await_count, 2)
+
+    async def test_whisper_rejects_bad_download_and_retries(self):
+        p = self.plugin
+        p.state.update(phase="idle", whisper="missing")
+        p._verified = AsyncMock(return_value=False)
+
+        async def download(*args):
+            Path(args[-2]).write_bytes(b"bad")
+            return types.SimpleNamespace(returncode=0)
+
+        with tempfile.TemporaryDirectory() as tmp, patch("main.launch", download), patch("main.finish"):
+            p.voice_cache = Path(tmp)
+            await p.prepare_voice()
+            await p.download
+            self.assertEqual(p.state["whisper"], "error")
+            self.assertFalse(list(p.voice_cache.iterdir()))
+            p._verified.return_value = True
+            await p.prepare_voice()
+            await p.download
+            self.assertEqual(p.state["whisper"], "ready")
+
+    async def test_startup_with_decky_paths(self):
+        p = self.plugin
+        p._watch = lambda: None
+        p._remote_enabled = lambda: False
+        p._first_start = AsyncMock()
+        with tempfile.TemporaryDirectory() as tmp, patch.multiple(
+                main.decky, create=True, DECKY_PLUGIN_SETTINGS_DIR=tmp, DECKY_PLUGIN_RUNTIME_DIR=tmp):
+            await p._main()
+            await p.job
+            self.assertEqual(p.voice_cache, Path(tmp) / "whisper")
+            self.assertEqual((p.state["language"], p.state["voice"]), ("auto", "auto"))
