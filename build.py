@@ -11,8 +11,10 @@ CACHE = ROOT / ".cache"
 OUTPUT = ROOT / "release"
 MODEL = "vosk-model-small-ru-0.22"
 CLI = "codex-package-x86_64-unknown-linux-musl.tar.gz"
-FILES = ("README.md", "THIRD_PARTY_NOTICES.md", "main.py", "speech.py",
-         "package.json", "plugin.json", "dist/index.js", "vendor/Apache-2.0.txt")
+FILES = ("LICENSE", "ROADMAP.md", "README.md", "THIRD_PARTY_NOTICES.md", "main.py", "speech.py",
+         "package.json", "plugin.json", "dist/index.js", "vendor/Apache-2.0.txt",
+         "assets/banner.png", "assets/voice.gif", "assets/chat-en.png", "assets/chat-ru.png",
+         "assets/settings-en.png", "assets/settings-ru.png")
 
 
 def digest(path):

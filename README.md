@@ -1,6 +1,12 @@
+![Decky Codex — Talk to Codex on your Steam Deck](assets/banner.png)
+
 # Decky Codex
 
-[English](#english) · [Русский](#русский)
+[![Latest release](https://img.shields.io/github/v/release/PQlavka/decky-codex?color=3795da)](https://github.com/PQlavka/decky-codex/releases/latest)
+[![Release downloads](https://img.shields.io/github/downloads/PQlavka/decky-codex/total?color=158477)](https://github.com/PQlavka/decky-codex/releases)
+[![MIT license](https://img.shields.io/badge/license-MIT-5865ab)](LICENSE)
+
+[English](#english) · [Русский](#русский) · [Roadmap / Планы](ROADMAP.md) · [Issues](https://github.com/PQlavka/decky-codex/issues)
 
 ## English
 
@@ -9,6 +15,16 @@ Use Codex from the Steam Deck Quick Access menu without leaving your game. Type 
 **[Download the latest release](https://github.com/PQlavka/decky-codex/releases/latest)** · [Install](#install) · [Controls](#controls) · [Build from source](#build-from-source)
 
 This independent Decky Loader plugin uses the official Codex CLI and its local App Server. The interface and local dictation support English and Russian. This project is unaffiliated with OpenAI and Valve.
+
+### Voice demo
+
+Hold **L4 + R4**, dictate a question and check the draft. Select the arrow to send. These previews use the plugin UI with a sample conversation.
+
+<p>
+  <img src="assets/voice.gif" width="31%" alt="Voice draft from recording to reply">
+  <img src="assets/chat-en.png" width="31%" alt="Follow-up about available storage">
+  <img src="assets/settings-en.png" width="31%" alt="English UI and Whisper settings">
+</p>
 
 ## Install
 
@@ -95,6 +111,15 @@ Decky Codex открывает чат с Codex в меню быстрого до
 
 Плагин использует официальный Codex CLI и локальный App Server. Это независимый проект, не связанный с OpenAI и Valve.
 
+### Как выглядит чат
+
+Удерживайте **L4 + R4**, произнесите вопрос и проверьте черновик. Для отправки нажмите стрелку. На иллюстрациях показан интерфейс плагина с примером диалога.
+
+<p>
+  <img src="assets/chat-ru.png" width="36%" alt="Диалог о свободном месте на диске">
+  <img src="assets/settings-ru.png" width="36%" alt="Языки интерфейса и диктовки">
+</p>
+
 ### Установка и вход
 
 Понадобятся SteamOS со стандартным пользователем `deck` (UID 1000), [Decky Loader](https://github.com/SteamDeckHomebrew/decky-loader) и аккаунт с доступом к Codex. Оставьте около 1,3 ГБ для CLI и службы Remote Control сверх места для плагина.
@@ -155,3 +180,9 @@ Remote Control действует на всё устройство. Если с�
 ### Сборка
 
 В Linux с Python 3.10+ и curl выполните [команды из английского раздела](#build-from-source) в корне репозитория. Сборка React через Node не требуется. Без `--full` создаётся только обычный ZIP. Загрузки кешируются в `.cache/`, архивы и контрольные суммы появятся в `release/`. См. [сведения о сторонних компонентах](THIRD_PARTY_NOTICES.md).
+
+## License / Лицензия
+
+The original plugin code is available under the [MIT License](LICENSE). Third-party components and the Codex icon retain their [respective licenses](THIRD_PARTY_NOTICES.md).
+
+Авторский код плагина доступен по [лицензии MIT](LICENSE). Для сторонних компонентов и значка Codex действуют [отдельные лицензии](THIRD_PARTY_NOTICES.md).
