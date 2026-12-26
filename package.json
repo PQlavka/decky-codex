@@ -1,0 +1,8 @@
+{
+  "name": "decky-codex",
+  "type": "module",
+  "version": "0.6.1",
+  "description": "Codex chat and local Russian voice input in the Steam Deck Quick Access menu",
+  "repository": "https://github.com/PQlavka/decky-codex",
+  "private": true
+}

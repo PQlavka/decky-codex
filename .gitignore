@@ -1,0 +1,16 @@
+.cache/
+release/
+__pycache__/
+*.pyc
+*.zip
+*.whl
+*.tar.gz
+check.mjs
+check.mjsc
+vendor/*
+!vendor/Apache-2.0.txt
+.env*
+*.log
+*.sqlite*
+auth.json
+preferences.json
